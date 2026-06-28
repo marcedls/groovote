@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groovote — Concurso Musical</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#7F77DD;--purple-dark:#534AB7;--purple-deep:#3C3489;--purple-bg:#EEEDFE;--purple-border:#AFA9EC;
+  --teal:#1D9E75;--teal-dark:#0F6E56;--teal-bg:#E1F5EE;--teal-border:#9FE1CB;
+  --amber-bg:#FAEEDA;--amber-border:#FAC775;--amber-text:#633806;
+  --red-bg:#FCEBEB;--red-text:#791F1F;--red-border:#F09595;
+  --bg:#ffffff;--bg2:#F7F7F8;--bg3:#F1F0F5;
+  --text:#1A1A1A;--text2:#6B6B6B;--text3:#9B9B9B;
+  --border:#E5E5E5;--border2:#D0D0D0;
+  --radius:10px;--radius-sm:7px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg3);color:var(--text);min-height:100vh}
+
+/* Layout */
+.shell{max-width:680px;margin:0 auto;padding:0 16px 80px}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 0 18px;border-bottom:1px solid var(--border)}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand-name{font-size:20px;font-weight:700;letter-spacing:-.5px;color:var(--text)}
+.brand-sub{font-size:12px;color:var(--text2);margin-top:1px}
+.brand-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin:20px 0}
+.tab{padding:8px 18px;border:1px solid var(--border);border-radius:20px;background:var(--bg);cursor:pointer;font-size:14px;color:var(--text2);font-family:var(--font);transition:all .15s;font-weight:500}
+.tab:hover{border-color:var(--purple-border);color:var(--purple-deep)}
+.tab.active{background:var(--purple-bg);border-color:var(--purple-border);color:var(--purple-deep)}
+
+/* Cards */
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px}
+.card-title{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title svg{width:18px;height:18px;flex-shrink:0;stroke:var(--purple);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Forms */
+label{font-size:13px;color:var(--text2);display:block;margin-bottom:4px;margin-top:12px;font-weight:500}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:var(--bg);color:var(--text);font-family:var(--font);outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--purple)}
+textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* Buttons */
+.btn{padding:9px 18px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer;font-size:14px;font-weight:500;color:var(--text);font-family:var(--font);transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg2);border-color:var(--border2)}
+.btn.primary{background:var(--purple);color:#fff;border-color:var(--purple-dark)}
+.btn.primary:hover{background:var(--purple-dark)}
+.btn.success{background:var(--teal);color:#fff;border-color:var(--teal-dark)}
+.btn.success:hover{background:var(--teal-dark)}
+.btn.danger{color:#C0392B;border-color:#F09595}
+.btn.danger:hover{background:var(--red-bg)}
+.btn.sm{padding:5px 12px;font-size:12px}
+.btn.rand{background:var(--amber-bg);color:var(--amber-text);border-color:var(--amber-border)}
+.btn.rand:hover{background:#FAC775}
+.btn.full{width:100%;justify-content:center;margin-top:14px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge.open{background:var(--teal-bg);color:#085041}
+.badge.vote{background:var(--purple-bg);color:var(--purple-deep)}
+.badge.tie{background:var(--amber-bg);color:var(--amber-text)}
+.badge.closed{background:var(--red-bg);color:var(--red-text)}
+.badge.anon{background:var(--purple-bg);color:var(--purple-deep);font-size:11px}
+.badge.pill{background:var(--bg2);color:var(--text2);border:1px solid var(--border)}
+
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--bg2);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-num{font-size:24px;font-weight:700;color:var(--purple)}
+.stat-lbl{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Alerts */
+.alert{padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-top:10px;display:flex;align-items:flex-start;gap:8px}
+.alert.success{background:var(--teal-bg);color:#085041;border:1px solid var(--teal-border)}
+.alert.error{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-border)}
+.alert.info{background:var(--purple-bg);color:var(--purple-deep);border:1px solid var(--purple-border)}
+.alert.warn{background:var(--amber-bg);color:var(--amber-text);border:1px solid var(--amber-border)}
+
+/* Vote options */
+.vote-opt{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;margin-bottom:8px;transition:all .15s;background:var(--bg)}
+.vote-opt:hover{border-color:var(--purple-border)}
+.vote-opt.selected{border-color:var(--purple);background:var(--purple-bg)}
+.vote-opt input[type=radio]{width:auto;margin-top:3px;flex-shrink:0;accent-color:var(--purple)}
+.vote-num{width:24px;height:24px;border-radius:50%;background:var(--purple-bg);color:var(--purple-deep);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.vote-song{font-size:14px;font-weight:600}
+.vote-meta{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Results bar */
+.result-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.result-item:last-child{border-bottom:none}
+.result-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.result-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}
+.result-bar{height:6px;border-radius:3px;background:var(--purple-border);transition:width .5s}
+.result-votes{font-size:12px;color:var(--text2);min-width:50px}
+
+/* Winner box */
+.winner-box{background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:var(--radius);padding:16px 20px;margin-bottom:12px}
+.winner-label{font-size:12px;font-weight:600;color:var(--purple-deep);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.winner-song{font-size:22px;font-weight:700;color:var(--purple-deep);margin-bottom:2px}
+.winner-meta{font-size:14px;color:var(--purple-dark)}
+.winner-author{font-size:13px;color:var(--purple-deep);margin-top:6px}
+.winner-prize{font-size:13px;color:var(--purple-dark);margin-top:4px;font-weight:500}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:4px 12px;border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;background:var(--bg);color:var(--text2);transition:all .15s;font-weight:500}
+.chip:hover{border-color:var(--purple-border);color:var(--purple-deep)}
+.chip.on{background:var(--purple);color:#fff;border-color:var(--purple-dark)}
+
+/* Timer */
+.timer{background:#1A1530;color:#AFA9EC;border-radius:var(--radius-sm);padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.timer-time{font-size:20px;font-weight:700;color:#EEEDFE;font-family:monospace;letter-spacing:1px}
+
+/* Config display */
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cfg-item{background:var(--bg2);border-radius:var(--radius-sm);padding:10px 14px}
+.cfg-lbl{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.cfg-val{font-size:14px;font-weight:600;color:var(--text)}
+
+/* YouTube */
+.yt-wrap{position:relative;width:100%;padding-top:56.25%;border-radius:var(--radius-sm);overflow:hidden;background:#0a0a0a;margin-top:10px}
+.yt-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
+.yt-thumb{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.yt-thumb img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.yt-play{position:absolute;width:52px;height:52px;background:rgba(220,0,0,.92);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.yt-play svg{width:20px;height:20px;fill:#fff;margin-left:3px}
+
+/* Anon notice */
+.anon-notice{background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--purple-deep);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+/* Tie box */
+.tie-box{background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px}
+
+/* History */
+.hist-item{border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:8px}
+
+/* Realtime indicator */
+.rt-dot{width:8px;height:8px;border-radius:50%;background:#1D9E75;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Empty state */
+.empty{text-align:center;padding:40px 20px;color:var(--text2)}
+.empty svg{width:40px;height:40px;stroke:var(--text3);fill:none;stroke-width:1.5;margin:0 auto 12px}
+
+/* Reveal tag */
+.reveal-tag{font-size:11px;background:var(--teal-bg);color:#085041;padding:2px 8px;border-radius:20px;font-weight:600;border:1px solid var(--teal-border)}
+
+/* Validation / disqualification */
+.badge-dq{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-border)}
+.badge-ok{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--teal-bg);color:#085041;border:1px solid var(--teal-border)}
+.badge-pending{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--amber-bg);color:var(--amber-text);border:1px solid var(--amber-border)}
+.dq-notice{background:var(--red-bg);border:1px solid var(--red-border);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--red-text);margin-top:6px;margin-left:32px}
+.validating-overlay{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-top:8px}
+.vote-opt.dq-song{opacity:.7;border-style:dashed}
+
+/* Divider */
+hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+
+/* Sync overlay */
+.syncing{opacity:.6;pointer-events:none}
+
+/* Loading spinner */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--purple-border);border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Pin gate */
+#pin-gate{display:none}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Brand -->
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="9"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Groovote</div>
+      <div class="brand-sub">El concurso musical de tu comunidad</div>
+    </div>
+    <div class="brand-right">
+      <span class="rt-dot" title="Conectado en tiempo real"></span>
+      <span style="font-size:11px;color:var(--text2)">En vivo</span>
+    </div>
+  </div>
+
+  <!-- PIN Gate -->
+  <div id="pin-gate">
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        Acceso organizador
+      </div>
+      <label>PIN</label>
+      <input type="password" id="pin-input" placeholder="••••" maxlength="8" onkeydown="if(event.key==='Enter')checkPin()">
+      <div id="pin-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="checkPin()">Entrar</button>
+        <button class="btn" onclick="showView('participant')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main UI -->
+  <div id="main-ui">
+    <div class="tabs">
+      <button class="tab active" id="tab-p" onclick="showView('participant')">🎵 Participante</button>
+      <button class="tab" id="tab-o" onclick="reqOrg()">🛡 Organizador</button>
+    </div>
+
+    <!-- ===== VISTA PARTICIPANTE ===== -->
+    <div id="view-p">
+
+      <div id="p-loading" style="text-align:center;padding:40px 0;color:var(--text2)">
+        <span class="spinner"></span> Cargando concurso...
+      </div>
+
+      <div id="p-no-week" style="display:none">
+        <div class="empty">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <p style="font-size:15px;font-weight:600;margin-bottom:6px">Sin concurso activo</p>
+          <p style="font-size:13px">El organizador abrirá la próxima semana.</p>
+        </div>
+      </div>
+
+      <div id="p-active" style="display:none">
+        <!-- Week info -->
+        <div class="card" id="p-week-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:17px;font-weight:700;margin-bottom:4px" id="p-week-title"></div>
+              <div style="font-size:13px;color:var(--text2)" id="p-week-sub"></div>
+            </div>
+            <span id="p-status-badge"></span>
+          </div>
+        </div>
+
+        <!-- Config display -->
+        <div class="cfg-grid" id="p-cfg-grid">
+          <div class="cfg-item"><div class="cfg-lbl">⏱ Duración</div><div class="cfg-val" id="p-cfg-dur"></div></div>
+          <div class="cfg-item"><div class="cfg-lbl">📅 Época</div><div class="cfg-val" id="p-cfg-era"></div></div>
+          <div class="cfg-item"><div class="cfg-lbl">🎸 Estilo</div><div class="cfg-val" id="p-cfg-style"></div></div>
+          <div class="cfg-item"><div class="cfg-lbl">🌐 Idioma</div><div class="cfg-val" id="p-cfg-lang"></div></div>
+          <div class="cfg-item"><div class="cfg-lbl">🏆 Premio</div><div class="cfg-val" id="p-cfg-prize"></div></div>
+        </div>
+
+        <!-- Timer -->
+        <div class="timer" id="p-timer" style="display:none">
+          <span style="font-size:14px">⏳ Cierre en</span>
+          <span class="timer-time" id="p-timer-txt">--:--:--</span>
+        </div>
+
+        <!-- Phase: collect -->
+        <div id="p-submit" style="display:none">
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Enviar tu tema
+            </div>
+            <p id="p-submit-hint" style="font-size:13px;color:var(--text2);margin-bottom:10px"></p>
+            <label>Tu nombre</label>
+            <input type="text" id="s-name" placeholder="Ej: María García">
+            <label>Título del tema</label>
+            <input type="text" id="s-song" placeholder="Ej: Light My Fire">
+            <label>Artista</label>
+            <input type="text" id="s-artist" placeholder="Ej: The Doors">
+            <label>Link de YouTube (opcional)</label>
+            <input type="text" id="s-yt" placeholder="https://youtube.com/watch?v=...">
+            <div id="s-msg"></div>
+            <button class="btn primary full" onclick="submitSong()">Registrar tema</button>
+          </div>
+        </div>
+
+        <!-- Phase: vote -->
+        <div id="p-vote" style="display:none">
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/><path d="M7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/></svg>
+              Votación abierta
+            </div>
+            <div class="anon-notice">🙈 Votación anónima — los autores se revelan al cierre.</div>
+            <label>Tu nombre (para evitar que votes tu propio tema)</label>
+            <input type="text" id="v-name" placeholder="Tu nombre">
+            <div id="v-opts" style="margin-top:14px"></div>
+            <div id="v-msg"></div>
+            <button class="btn primary full" onclick="castVote()">Confirmar voto</button>
+          </div>
+        </div>
+
+        <!-- Phase: tie -->
+        <div id="p-tie" style="display:none">
+          <div class="tie-box">
+            <div style="font-size:15px;font-weight:700;color:var(--amber-text);margin-bottom:4px">⚖️ Empate detectado</div>
+            <p style="font-size:13px;color:#854F0B">El organizador publicará la votación de desempate. Los autores siguen siendo anónimos.</p>
+          </div>
+          <div id="p-tie-vote" style="display:none">
+            <div class="card">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+                Desempate — volvé a votar
+              </div>
+              <div class="anon-notice">🙈 Seguís votando sin ver los autores.</div>
+              <label>Tu nombre</label>
+              <input type="text" id="tv-name" placeholder="Tu nombre">
+              <div id="tv-opts" style="margin-top:14px"></div>
+              <div id="tv-msg"></div>
+              <button class="btn primary full" onclick="castTieVote()">Votar desempate</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phase: done -->
+        <div id="p-done" style="display:none">
+          <div id="p-winner-box"></div>
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              Resultados finales
+              <span class="reveal-tag">👁 autores revelados</span>
+            </div>
+            <div id="p-results-list"></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /view-p -->
+
+    <!-- ===== VISTA ORGANIZADOR ===== -->
+    <div id="view-o" style="display:none">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-size:18px;font-weight:700">Panel organizador</div>
+        <button class="btn sm danger" onclick="logout()">Salir</button>
+      </div>
+
+      <!-- No week -->
+      <div id="o-no-week">
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+            Nueva semana de concurso
+          </div>
+
+          <label>Título</label>
+          <input type="text" id="w-title" placeholder="Ej: Semana 1 — Grandes Clásicos">
+          <label>Premio</label>
+          <input type="text" id="w-prize" placeholder="Ej: Entrada doble al cine">
+
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <label style="margin:0">Duración</label>
+              <button class="btn sm rand" onclick="randDuration()">🎲 Al azar</button>
+            </div>
+            <div class="row3">
+              <div><label>Valor</label><input type="number" id="dur-val" min="1" max="9999" value="7" style="text-align:center" oninput="updatePreview()"></div>
+              <div><label>Unidad</label><select id="dur-unit" onchange="updatePreview()"><option value="min">Minutos</option><option value="hrs">Horas</option><option value="days" selected>Días</option></select></div>
+              <div><label>Fecha inicio</label><input type="date" id="w-start"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <label style="margin:0">Época / Década</label>
+              <button class="btn sm rand" onclick="randEra()">🎲 Al azar</button>
+            </div>
+            <div class="chips" id="era-chips"></div>
+            <div id="era-rand" style="display:none;margin-top:6px"><span class="badge tie">🎲 Se sorteará al abrir</span></div>
+          </div>
+
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <label style="margin:0">Ritmo / Estilo</label>
+              <button class="btn sm rand" onclick="randStyle()">🎲 Al azar</button>
+            </div>
+            <div class="chips" id="style-chips"></div>
+            <div id="style-rand" style="display:none;margin-top:6px"><span class="badge tie">🎲 Se sorteará al abrir</span></div>
+          </div>
+
+          <div style="margin-top:16px">
+            <label>Idioma de la canción (opcional)</label>
+            <select id="w-lang">
+              <option value="Libre">Sin restricción de idioma</option>
+              <option value="Español">Español</option>
+              <option value="Inglés">Inglés</option>
+              <option value="Portugués">Portugués</option>
+              <option value="Italiano">Italiano</option>
+              <option value="Francés">Francés</option>
+              <option value="Alemán">Alemán</option>
+              <option value="Cualquier idioma latino">Cualquier idioma latino</option>
+            </select>
+          </div>
+
+          <div id="w-preview" style="display:none;margin-top:12px;background:var(--bg2);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--text2)">
+            <strong style="color:var(--text)">Resumen: </strong><span id="w-preview-txt"></span>
+          </div>
+
+          <div id="w-msg"></div>
+          <button class="btn primary full" onclick="createWeek()">🚀 Abrir concurso</button>
+        </div>
+
+        <div id="o-history-wrap" style="display:none">
+          <div style="font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:20px 0 10px">Historial</div>
+          <div id="o-hist-list"></div>
+        </div>
+      </div>
+
+      <!-- Active week -->
+      <div id="o-active" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:17px;font-weight:700;margin-bottom:2px" id="o-wtitle"></div>
+              <div style="font-size:13px;color:var(--text2)" id="o-wcfg"></div>
+            </div>
+            <span id="o-sbadge"></span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-num" id="st-s">0</div><div class="stat-lbl">Temas</div></div>
+          <div class="stat"><div class="stat-num" id="st-v">0</div><div class="stat-lbl">Votos</div></div>
+          <div class="stat"><div class="stat-num" id="st-t">—</div><div class="stat-lbl">Restante</div></div>
+        </div>
+
+        <!-- Collect phase -->
+        <div id="o-collect" class="card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Temas recibidos
+            <span class="badge anon">👁 solo vos los ves</span>
+          </div>
+          <div id="o-songs"></div>
+          <hr>
+          <div class="btn-row">
+            <button class="btn sm" onclick="addManual()">＋ Agregar</button>
+            <button class="btn primary" onclick="openVoting()">📢 Publicar encuesta</button>
+            <button class="btn danger sm" onclick="cancelWeek()">Cancelar</button>
+          </div>
+          <div id="o-cmsg"></div>
+        </div>
+
+        <!-- Voting phase -->
+        <div id="o-voting" class="card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Votación en curso
+            <span class="badge anon">🙈 autores ocultos al público</span>
+          </div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Solo vos ves los autores y resultados en tiempo real.</p>
+          <div id="o-live"></div>
+          <hr>
+          <div class="btn-row">
+            <button class="btn success" onclick="closeVoting()">✅ Cerrar y revelar autores</button>
+            <button class="btn danger sm" onclick="cancelWeek()">Cancelar</button>
+          </div>
+        </div>
+
+        <!-- Tie phase -->
+        <div id="o-tie" class="card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            Desempate
+            <span class="badge anon">🙈 autores aún ocultos</span>
+          </div>
+          <div id="o-tied"></div>
+          <hr>
+          <div class="btn-row">
+            <button class="btn primary" onclick="openTieVote()">📢 Publicar votación de desempate</button>
+            <button class="btn success" onclick="resolveTie()">✅ Elegir ganador</button>
+          </div>
+        </div>
+
+        <!-- Winner phase -->
+        <div id="o-winner-phase" style="display:none">
+          <div class="winner-box">
+            <div class="winner-label">🏆 Ganador listo para anunciar</div>
+            <div class="winner-song" id="o-wname"></div>
+            <div class="winner-meta" id="o-wmeta"></div>
+            <div class="winner-author" id="o-wauthor"></div>
+            <div class="winner-prize" id="o-wprize"></div>
+          </div>
+          <button class="btn primary full" onclick="announceWinner()">🎉 Anunciar ganador y cerrar semana</button>
+        </div>
+      </div>
+    </div><!-- /view-o -->
+  </div><!-- /main-ui -->
+</div><!-- /shell -->
+
+<script>
+const SUPABASE_URL='https://fmjxblgsfjzqpvscnhxa.supabase.co';
+/* SQL DE MIGRACIÓN — ejecutar en Supabase SQL Editor si actualizás desde versión anterior:
+   alter table songs add column if not exists disqualified boolean default false;
+   alter table songs add column if not exists disqualify_reason text;
+   alter table songs add column if not exists validation_status text default 'pending';
+   alter table weeks add column if not exists lang text default 'Libre';
+*/
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtanhibGdzZmp6cXB2c2NuaHhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMjgxNTEsImV4cCI6MjA5NzkwNDE1MX0.lzkrJP6fEh0T7T0EYOGC_7acNVovQI_Y-698hkSLPOY';
+const PIN='1234';
+const ERAS=['40s','50s','60s','70s','80s','90s','2000s','2010s','2020s'];
+const STYLES=['Rock','Pop','Jazz','Blues','Soul','Funk','Disco','Reggae','Cumbia','Tango','Folk','Metal','Electrónica','Hip-Hop','R&B','Bossa Nova','Clásica','Country'];
+
+let sb,wk=null,songs=[],authed=false,view='participant';
+let selEras=[],selStyles=[],eraRand=false,styleRand=false;
+let timerInt=null,realtimeCh=null;
+
+window.addEventListener('DOMContentLoaded',async()=>{
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  document.getElementById('w-start').valueAsDate=new Date();
+  renderChips();
+  await loadWeek();
+  setupRealtime();
+  showView('participant');
+});
+
+// ── SUPABASE ──────────────────────────────────────────────
+async function loadWeek(){
+  try{
+    const{data,error}=await sb.from('weeks').select('*').neq('phase','archived').order('id',{ascending:false}).limit(1).single();
+    if(error&&error.code==='PGRST116'){wk=null;songs=[];}
+    else if(error)throw error;
+    else{
+      wk=data;
+      await loadSongs();
+    }
+  }catch(e){console.error('loadWeek',e);}
+  document.getElementById('p-loading').style.display='none';
+  renderP();
+  if(authed)renderO();
+}
+
+async function loadSongs(){
+  if(!wk)return;
+  const{data,error}=await sb.from('songs').select('*').eq('week_id',wk.id).order('id');
+  if(!error)songs=data||[];
+}
+
+async function saveWeek(updates){
+  if(!wk)return;
+  const{error}=await sb.from('weeks').update(updates).eq('id',wk.id);
+  if(error)console.error('saveWeek',error);
+  else Object.assign(wk,updates);
+}
+
+async function createWeekDB(data){
+  const{data:row,error}=await sb.from('weeks').insert(data).select().single();
+  if(error){console.error('createWeekDB',error);return null;}
+  return row;
+}
+
+async function addSongDB(data){
+  const{data:row,error}=await sb.from('songs').insert(data).select().single();
+  if(error){console.error('addSongDB',error);return null;}
+  return row;
+}
+
+async function updateSongDB(id,updates){
+  const{error}=await sb.from('songs').update(updates).eq('id',id);
+  if(error)console.error('updateSongDB',error);
+}
+
+async function deleteSongDB(id){
+  const{error}=await sb.from('songs').delete().eq('id',id);
+  if(error)console.error('deleteSongDB',error);
+}
+
+// ── REALTIME ──────────────────────────────────────────────
+function setupRealtime(){
+  if(realtimeCh)sb.removeChannel(realtimeCh);
+  realtimeCh=sb.channel('groovote-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'weeks'},async()=>{
+      await loadWeek();
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'songs'},async()=>{
+      await loadSongs();
+      renderP();
+      if(authed)renderO();
+    })
+    .subscribe();
+}
+
+// ── AUTH ──────────────────────────────────────────────────
+function reqOrg(){
+  if(authed){showView('org');return;}
+  document.getElementById('main-ui').style.display='none';
+  document.getElementById('pin-gate').style.display='';
+  document.getElementById('pin-input').value='';
+  document.getElementById('pin-msg').innerHTML='';
+}
+function checkPin(){
+  if(document.getElementById('pin-input').value===PIN){
+    authed=true;
+    document.getElementById('pin-gate').style.display='none';
+    document.getElementById('main-ui').style.display='';
+    showView('org');
+  }else{
+    document.getElementById('pin-msg').innerHTML='<div class="alert error">PIN incorrecto.</div>';
+  }
+}
+function logout(){authed=false;showView('participant');}
+
+// ── VIEWS ─────────────────────────────────────────────────
+function showView(v){
+  view=v;
+  document.getElementById('pin-gate').style.display='none';
+  document.getElementById('main-ui').style.display='';
+  document.getElementById('view-p').style.display=v==='participant'?'':'none';
+  document.getElementById('view-o').style.display=v==='org'?'':'none';
+  document.getElementById('tab-p').className='tab'+(v==='participant'?' active':'');
+  document.getElementById('tab-o').className='tab'+(v==='org'?' active':'');
+  if(v==='participant')renderP();
+  if(v==='org')renderO();
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function badgeHtml(p){
+  const m={collect:'<span class="badge open">Recibiendo temas</span>',vote:'<span class="badge vote">Votación abierta</span>',tie:'<span class="badge tie">Desempate</span>',done:'<span class="badge closed">Finalizado</span>'};
+  return m[p]||'';
+}
+function durLabel(v,u){return v+(u==='min'?' min':u==='hrs'?' hs':' días');}
+function durMs(v,u){return u==='min'?v*60000:u==='hrs'?v*3600000:v*86400000;}
+function timeLeft(endTs){
+  if(!endTs)return '—';
+  const d=Math.max(0,endTs-Date.now());
+  const dy=Math.floor(d/86400000),h=Math.floor((d%86400000)/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);
+  if(dy>0)return dy+'d '+h.toString().padStart(2,'0')+'h '+m.toString().padStart(2,'0')+'m';
+  return h.toString().padStart(2,'0')+':'+m.toString().padStart(2,'0')+':'+s.toString().padStart(2,'0');
+}
+function startTimer(){
+  if(timerInt)clearInterval(timerInt);
+  const update=()=>{
+    const txt=document.getElementById('p-timer-txt');
+    const st=document.getElementById('st-t');
+    const tl=timeLeft(wk?.end_ts);
+    if(txt)txt.textContent=tl;
+    if(st)st.textContent=tl;
+  };
+  update();
+  timerInt=setInterval(update,1000);
+}
+function ytId(url){
+  if(!url)return null;
+  const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+function ytThumb(id){return 'https://img.youtube.com/vi/'+id+'/hqdefault.jpg';}
+function ytCard(sid,vid){
+  return `<div class="yt-wrap" id="ytw-${sid}">
+    <div class="yt-thumb" onclick="playYt(${sid},'${vid}')">
+      <img src="${ytThumb(vid)}" alt="Preview YouTube" onerror="this.parentNode.style.background='#222'">
+      <div class="yt-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+    </div>
+  </div>`;
+}
+function playYt(sid,vid){
+  const w=document.getElementById('ytw-'+sid);
+  if(w)w.innerHTML=`<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0" allow="autoplay;encrypted-media" allowfullscreen></iframe>`;
+}
+
+// ── VALIDACIÓN CON CLAUDE AI ──────────────────────────────
+function validationBadge(s){
+  if(s.validation_status==='pending'||!s.validation_status) return '<span class="badge-pending">⏳ Validando...</span>';
+  if(s.disqualified) return '<span class="badge-dq">⚠️ Desclasificado</span>';
+  return '<span class="badge-ok">✅ Apto</span>';
+}
+
+async function validateSong(songRow){
+  if(!songRow.yt){
+    await updateSongDB(songRow.id,{validation_status:'ok',disqualified:false,disqualify_reason:null});
+    return;
+  }
+  const vid=ytId(songRow.yt);
+  if(!vid){
+    await updateSongDB(songRow.id,{validation_status:'ok',disqualified:false,disqualify_reason:null});
+    return;
+  }
+
+  const constraints=[];
+  if(wk.era&&wk.era!=='Libre') constraints.push('Debe ser de la época/década: '+wk.era);
+  if(wk.style&&wk.style!=='Libre') constraints.push('Debe pertenecer al ritmo/estilo: '+wk.style);
+  if(wk.lang&&wk.lang!=='Libre') constraints.push('Debe estar en idioma: '+wk.lang);
+
+  if(!constraints.length){
+    await updateSongDB(songRow.id,{validation_status:'ok',disqualified:false,disqualify_reason:null});
+    return;
+  }
+
+  const prompt=`Sos un experto en música. Se envió el siguiente tema al concurso musical "Groovote":
+- Título: ${songRow.title}
+- Artista: ${songRow.artist}
+- Link YouTube: https://youtube.com/watch?v=${vid}
+
+Las reglas del concurso esta semana son:
+${constraints.map((c,i)=>(i+1)+'. '+c).join('\n')}
+
+Respondé SOLO con un objeto JSON válido, sin texto adicional, sin markdown, sin backticks. Formato exacto:
+{"apto": true o false, "razones": ["razón 1 si no es apto", "razón 2 si aplica"]}
+
+Si el tema cumple TODAS las reglas, "apto" debe ser true y "razones" debe ser un array vacío [].
+Si no cumple alguna regla, "apto" debe ser false y "razones" debe listar qué no cumple.
+Basate en tu conocimiento de la canción/artista. Si no conocés el tema, usá el título y artista para inferir.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:200,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const text=(data.content||[]).map(b=>b.text||'').join('').trim();
+    let parsed;
+    try{parsed=JSON.parse(text);}catch(e){
+      const match=text.match(/\{[\s\S]*\}/);
+      parsed=match?JSON.parse(match[0]):{apto:true,razones:[]};
+    }
+    const dq=!parsed.apto;
+    const reason=dq?(parsed.razones||[]).join(' · '):null;
+    await updateSongDB(songRow.id,{
+      validation_status: dq?'disqualified':'ok',
+      disqualified:dq,
+      disqualify_reason:reason||null
+    });
+  }catch(e){
+    console.error('validateSong error',e);
+    await updateSongDB(songRow.id,{validation_status:'ok',disqualified:false,disqualify_reason:null});
+  }
+  await loadSongs();
+  renderP();
+  if(authed)renderO();
+}
+
+// ── PARTICIPANT RENDER ─────────────────────────────────────
+function renderP(){
+  const noW=document.getElementById('p-no-week');
+  const act=document.getElementById('p-active');
+  ['p-submit','p-vote','p-tie','p-done'].forEach(x=>document.getElementById(x).style.display='none');
+
+  if(!wk){noW.style.display='';act.style.display='none';if(timerInt)clearInterval(timerInt);return;}
+  noW.style.display='none';act.style.display='';
+
+  document.getElementById('p-week-title').textContent=wk.title;
+  document.getElementById('p-week-sub').textContent='Premio: '+wk.prize;
+  document.getElementById('p-status-badge').innerHTML=badgeHtml(wk.phase);
+  document.getElementById('p-cfg-dur').textContent=durLabel(wk.dur_val,wk.dur_unit);
+  document.getElementById('p-cfg-era').textContent=wk.era||'Libre';
+  document.getElementById('p-cfg-style').textContent=wk.style||'Libre';
+  document.getElementById('p-cfg-prize').textContent=wk.prize;
+  const langEl=document.getElementById('p-cfg-lang');
+  if(langEl)langEl.textContent=wk.lang&&wk.lang!=='Libre'?wk.lang:'Libre';
+
+  const hasTimer=wk.end_ts&&wk.phase!=='done';
+  document.getElementById('p-timer').style.display=hasTimer?'':'none';
+  if(hasTimer)startTimer(); else if(timerInt)clearInterval(timerInt);
+
+  if(wk.phase==='collect'){
+    document.getElementById('p-submit').style.display='';
+    document.getElementById('p-submit-hint').textContent=
+      (wk.era&&wk.era!=='Libre'?'Época: '+wk.era+'. ':'')+(wk.style&&wk.style!=='Libre'?'Estilo: '+wk.style+'. ':'')+'Enviá tu tema al organizador por privado y registralo acá.';
+  }
+  else if(wk.phase==='vote'){document.getElementById('p-vote').style.display='';buildVoteOpts();}
+  else if(wk.phase==='tie'){
+    document.getElementById('p-tie').style.display='';
+    if(wk.tie_vote_open){document.getElementById('p-tie-vote').style.display='';buildTieOpts();}
+  }
+  else if(wk.phase==='done'){document.getElementById('p-done').style.display='';renderPubResults();}
+}
+
+function buildVoteOpts(){
+  const c=document.getElementById('v-opts');
+  c.innerHTML=(songs||[]).map((s,i)=>{
+    const vid=ytId(s.yt);
+    const dq=s.disqualified;
+    const pending=s.validation_status==='pending'||!s.validation_status;
+    return `<div class="vote-opt${dq?' dq-song':''}" id="ro-${s.id}" onclick="selV(${s.id})">
+      <input type="radio" name="vr" value="${s.id}">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="vote-num">${i+1}</span>
+          <span class="vote-song">${s.title}</span>
+          ${dq?'<span class="badge-dq">⚠️ Desclasificado</span>':(pending?'<span class="badge-pending">⏳ Validando</span>':'')}
+        </div>
+        <div class="vote-meta" style="margin-left:32px">${s.artist} · ${s.decade}</div>
+        ${dq&&s.disqualify_reason?`<div class="dq-notice">Motivo: ${s.disqualify_reason}</div>`:''}
+        ${vid?'<div style="margin-left:32px">'+ytCard(s.id,vid)+'</div>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selV(id){
+  document.querySelectorAll('.vote-opt').forEach(x=>x.classList.remove('selected'));
+  const el=document.getElementById('ro-'+id);if(el)el.classList.add('selected');
+  const r=document.querySelector(`input[value="${id}"]`);if(r)r.checked=true;
+}
+
+async function castVote(){
+  const vn=document.getElementById('v-name').value.trim();
+  const sel=document.querySelector('input[name="vr"]:checked');
+  const msg=document.getElementById('v-msg');
+  if(!vn){msg.innerHTML='<div class="alert error">Ingresá tu nombre.</div>';return;}
+  if(!sel){msg.innerHTML='<div class="alert error">Seleccioná un tema.</div>';return;}
+  const sid=parseInt(sel.value);
+  const song=songs.find(s=>s.id===sid);
+  if(song.participant.toLowerCase()===vn.toLowerCase()){msg.innerHTML='<div class="alert error">No podés votar tu propio tema.</div>';return;}
+  if(songs.some(s=>(s.voters||[]).some(v=>v.toLowerCase()===vn.toLowerCase()))){msg.innerHTML='<div class="alert error">Ya votaste esta semana.</div>';return;}
+  msg.innerHTML='<div class="alert info"><span class="spinner"></span> Registrando voto...</div>';
+  const newVoters=[...(song.voters||[]),vn];
+  await updateSongDB(sid,{votes:(song.votes||0)+1,voters:newVoters});
+  msg.innerHTML='<div class="alert success">✅ ¡Voto registrado! Los autores se revelan al cierre.</div>';
+  await loadSongs();renderP();
+}
+
+function buildTieOpts(){
+  const tied=wk.tied_songs||[];
+  const c=document.getElementById('tv-opts');
+  c.innerHTML=tied.map((s,i)=>{
+    const vid=ytId(s.yt);
+    return `<div class="vote-opt" id="tro-${s.id}" onclick="selTV(${s.id})">
+      <input type="radio" name="tvr" value="${s.id}">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="vote-num">${i+1}</span>
+          <span class="vote-song">${s.title}</span>
+        </div>
+        <div class="vote-meta" style="margin-left:32px">${s.artist} · ${s.decade}</div>
+        ${vid?'<div style="margin-left:32px">'+ytCard('t'+s.id,vid)+'</div>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selTV(id){
+  document.querySelectorAll('[id^="tro-"]').forEach(x=>x.classList.remove('selected'));
+  const el=document.getElementById('tro-'+id);if(el)el.classList.add('selected');
+  const r=document.querySelector(`input[value="${id}"]`);if(r)r.checked=true;
+}
+
+async function castTieVote(){
+  const vn=document.getElementById('tv-name').value.trim();
+  const sel=document.querySelector('input[name="tvr"]:checked');
+  const msg=document.getElementById('tv-msg');
+  if(!vn){msg.innerHTML='<div class="alert error">Ingresá tu nombre.</div>';return;}
+  if(!sel){msg.innerHTML='<div class="alert error">Seleccioná un tema.</div>';return;}
+  const sid=parseInt(sel.value);
+  const tied=wk.tied_songs||[];
+  const song=tied.find(s=>s.id===sid);
+  if(song.participant.toLowerCase()===vn.toLowerCase()){msg.innerHTML='<div class="alert error">No podés votar tu propio tema.</div>';return;}
+  if(tied.some(s=>(s.tie_voters||[]).some(v=>v.toLowerCase()===vn.toLowerCase()))){msg.innerHTML='<div class="alert error">Ya votaste en el desempate.</div>';return;}
+  msg.innerHTML='<div class="alert info"><span class="spinner"></span> Registrando...</div>';
+  const newTied=tied.map(s=>s.id===sid?{...s,tie_votes:(s.tie_votes||0)+1,tie_voters:[...(s.tie_voters||[]),vn]}:s);
+  await saveWeek({tied_songs:newTied});
+  msg.innerHTML='<div class="alert success">✅ ¡Voto de desempate registrado!</div>';
+  renderP();
+}
+
+function renderPubResults(){
+  const w=wk;
+  const winnerBox=document.getElementById('p-winner-box');
+  if(w.winner){
+    const vid=ytId(w.winner.yt);
+    winnerBox.innerHTML=`<div class="winner-box">
+      <div class="winner-label">🏆 Ganador de la semana</div>
+      <div class="winner-song">${w.winner.title}</div>
+      <div class="winner-meta">${w.winner.artist} · ${w.winner.decade}</div>
+      <div class="winner-author">enviado por <strong>${w.winner.participant}</strong></div>
+      <div class="winner-prize">Premio: ${w.prize}</div>
+      ${vid?ytCard('wr',vid):''}
+    </div>`;
+  }
+  const sorted=[...songs].sort((a,b)=>(b.votes||0)-(a.votes||0));
+  const mx=sorted.length?Math.max(...sorted.map(s=>s.votes||0),1):1;
+  document.getElementById('p-results-list').innerHTML=sorted.map((s,i)=>{
+    const vid=ytId(s.yt);
+    const dq=s.disqualified;
+    return `<div class="result-item">
+      <div class="result-header">
+        <span class="vote-num">${i+1}</span>
+        <span style="font-size:14px;font-weight:600">${s.title}</span>
+        <span style="font-size:13px;color:var(--text2)">— ${s.artist}</span>
+        ${dq?'<span class="badge-dq">⚠️ Desclasificado</span>':''}
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-left:32px">${s.decade} · enviado por <strong>${s.participant}</strong></div>
+      ${dq&&s.disqualify_reason?`<div class="dq-notice">Motivo: ${s.disqualify_reason}</div>`:''}
+      <div class="result-bar-wrap" style="margin-left:32px">
+        <div class="result-bar" style="width:${Math.round(((s.votes||0)/mx)*150)}px${dq?';background:#F09595':''}"></div>
+        <span class="result-votes">${s.votes||0} voto${s.votes!==1?'s':''}</span>
+      </div>
+      ${vid?'<div style="margin-left:32px">'+ytCard(s.id+'r',vid)+'</div>':''}
+    </div>`;
+  }).join('');
+}
+
+async function submitSong(){
+  const n=document.getElementById('s-name').value.trim();
+  const t=document.getElementById('s-song').value.trim();
+  const a=document.getElementById('s-artist').value.trim();
+  const yt=document.getElementById('s-yt').value.trim();
+  const msg=document.getElementById('s-msg');
+  if(!n||!t||!a){msg.innerHTML='<div class="alert error">Completá nombre, título y artista.</div>';return;}
+  if(!wk||wk.phase!=='collect'){msg.innerHTML='<div class="alert error">La recepción no está abierta.</div>';return;}
+  if(songs.find(s=>s.participant.toLowerCase()===n.toLowerCase())){msg.innerHTML='<div class="alert error">Ya enviaste un tema esta semana.</div>';return;}
+  msg.innerHTML='<div class="alert info"><span class="spinner"></span> Enviando...</div>';
+  const row=await addSongDB({week_id:wk.id,participant:n,title:t,artist:a,decade:wk.era||'—',yt,votes:0,tie_votes:0,voters:[],tie_voters:[]});
+  if(row){
+    msg.innerHTML='<div class="alert success">✅ Tema registrado. Tu nombre no se verá hasta el cierre.</div><div class="validating-overlay"><span class="spinner"></span> Verificando que el tema cumple las reglas del concurso...</div>';
+    document.getElementById('s-name').value='';document.getElementById('s-song').value='';document.getElementById('s-artist').value='';document.getElementById('s-yt').value='';
+    await loadSongs();renderO();
+    await validateSong(row);
+    const updated=songs.find(s=>s.id===row.id);
+    if(updated?.disqualified){
+      msg.innerHTML=`<div class="alert error">⚠️ Tu tema fue aceptado pero quedó <strong>desclasificado</strong>: ${updated.disqualify_reason||'no cumple las reglas de la semana'}. Igual aparecerá en la votación con esa indicación.</div>`;
+    }else{
+      msg.innerHTML='<div class="alert success">✅ Tema registrado y validado correctamente.</div>';
+    }
+  }else{msg.innerHTML='<div class="alert error">Error al guardar. Intentá de nuevo.</div>';}
+}
+
+// ── ORG RENDER ────────────────────────────────────────────
+function renderO(){
+  if(!authed)return;
+  const noW=document.getElementById('o-no-week'),act=document.getElementById('o-active');
+  loadHistory();
+  if(!wk){noW.style.display='';act.style.display='none';return;}
+  noW.style.display='none';act.style.display='';
+  document.getElementById('o-wtitle').textContent=wk.title;
+  document.getElementById('o-wcfg').textContent='Época: '+(wk.era||'Libre')+' · Estilo: '+(wk.style||'Libre')+(wk.lang&&wk.lang!=='Libre'?' · Idioma: '+wk.lang:'')+' · '+durLabel(wk.dur_val,wk.dur_unit);
+  document.getElementById('o-sbadge').innerHTML=badgeHtml(wk.phase);
+  const tv=(songs||[]).reduce((a,s)=>a+(s.votes||0),0);
+  document.getElementById('st-s').textContent=(songs||[]).length;
+  document.getElementById('st-v').textContent=tv;
+  ['o-collect','o-voting','o-tie','o-winner-phase'].forEach(x=>document.getElementById(x).style.display='none');
+  if(wk.phase==='collect'){document.getElementById('o-collect').style.display='';renderOSongs();}
+  else if(wk.phase==='vote'){document.getElementById('o-voting').style.display='';renderLive();}
+  else if(wk.phase==='tie'){document.getElementById('o-tie').style.display='';renderTied();}
+  else if(wk.phase==='done'){
+    document.getElementById('o-winner-phase').style.display='';
+    if(wk.winner){
+      document.getElementById('o-wname').textContent=wk.winner.title;
+      document.getElementById('o-wmeta').textContent=wk.winner.artist+' · '+wk.winner.decade;
+      document.getElementById('o-wauthor').textContent='enviado por '+wk.winner.participant;
+      document.getElementById('o-wprize').textContent='Premio: '+wk.prize;
+    }
+  }
+}
+
+function renderOSongs(){
+  const el=document.getElementById('o-songs');
+  if(!songs.length){el.innerHTML='<p style="font-size:13px;color:var(--text2);padding:8px 0">Sin temas aún.</p>';return;}
+  el.innerHTML=songs.map((s,i)=>{
+    const vid=ytId(s.yt);
+    const vbadge=validationBadge(s);
+    const dqRow=s.disqualified&&s.disqualify_reason?`<div style="font-size:12px;color:var(--red-text);margin-top:4px">⚠️ ${s.disqualify_reason}</div>`:'';
+    return `<div class="result-item">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:14px;font-weight:600">${s.title}</span>
+            <span style="font-size:12px;font-weight:400;color:var(--text2)">— ${s.artist} (${s.decade})</span>
+            ${vbadge}
+          </div>
+          <div style="font-size:12px;color:var(--text2)">${s.participant}${s.yt?' · <span style="color:var(--purple-deep)">▶ YouTube</span>':''}</div>
+          ${dqRow}
+          ${vid?ytCard(s.id+'o',vid):''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-left:8px;flex-shrink:0">
+          <button class="btn sm danger" onclick="removeSong(${s.id})">✕</button>
+          ${s.disqualified?`<button class="btn sm" onclick="overrideDQ(${s.id})" title="Rehabilitar tema">↩</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function removeSong(id){
+  await deleteSongDB(id);
+  await loadSongs();renderOSongs();
+}
+
+async function overrideDQ(id){
+  if(!confirm('¿Rehabilitar este tema? Quedará como apto para la votación.'))return;
+  await updateSongDB(id,{disqualified:false,disqualify_reason:'Rehabilitado por el organizador',validation_status:'ok'});
+  await loadSongs();renderOSongs();
+}
+
+let addMode=false;
+function addManual(){
+  if(addMode)return;addMode=true;
+  const el=document.getElementById('o-songs');
+  const d=document.createElement('div');
+  d.style.cssText='border-top:1px solid var(--border);padding-top:14px;margin-top:10px';
+  d.id='add-form';
+  d.innerHTML=`<p style="font-size:13px;font-weight:600;margin-bottom:10px">Agregar manualmente</p>
+    <input type="text" id="mn" placeholder="Participante" style="margin-bottom:8px">
+    <input type="text" id="ms" placeholder="Título" style="margin-bottom:8px">
+    <input type="text" id="ma" placeholder="Artista" style="margin-bottom:8px">
+    <input type="text" id="myt" placeholder="Link YouTube (opcional)" style="margin-bottom:10px">
+    <div style="display:flex;gap:8px">
+      <button class="btn primary sm" onclick="confirmAdd()">Agregar</button>
+      <button class="btn sm" onclick="cancelAdd()">Cancelar</button>
+    </div>`;
+  el.appendChild(d);
+}
+
+async function confirmAdd(){
+  const n=document.getElementById('mn').value.trim(),s=document.getElementById('ms').value.trim(),a=document.getElementById('ma').value.trim(),yt=document.getElementById('myt').value.trim();
+  if(!n||!s||!a){alert('Completá nombre, título y artista');return;}
+  await addSongDB({week_id:wk.id,participant:n,title:s,artist:a,decade:wk.era||'—',yt,votes:0,tie_votes:0,voters:[],tie_voters:[]});
+  addMode=false;await loadSongs();renderOSongs();
+}
+function cancelAdd(){addMode=false;const f=document.getElementById('add-form');if(f)f.remove();}
+
+async function openVoting(){
+  if(!songs||songs.length<2){document.getElementById('o-cmsg').innerHTML='<div class="alert error">Necesitás al menos 2 temas.</div>';return;}
+  await saveWeek({phase:'vote'});renderO();renderP();
+}
+
+function renderLive(){
+  const sorted=[...songs].sort((a,b)=>(b.votes||0)-(a.votes||0));
+  const mx=sorted.length?Math.max(...sorted.map(s=>s.votes||0),1):1;
+  document.getElementById('o-live').innerHTML=sorted.map((s,i)=>`<div class="result-item">
+    <div class="result-header"><span class="vote-num">${i+1}</span><span style="font-size:14px;font-weight:600">${s.title}</span><span style="font-size:12px;color:var(--text2)">— ${s.artist}</span></div>
+    <div style="font-size:12px;color:var(--text2);margin-left:32px">${s.participant}</div>
+    <div class="result-bar-wrap" style="margin-left:32px">
+      <div class="result-bar" style="width:${Math.round(((s.votes||0)/mx)*150)}px"></div>
+      <span class="result-votes">${s.votes||0} voto${s.votes!==1?'s':''}</span>
+    </div>
+  </div>`).join('');
+}
+
+async function closeVoting(){
+  const sorted=[...songs].sort((a,b)=>(b.votes||0)-(a.votes||0));
+  if(!sorted.length)return;
+  const mx=sorted[0].votes||0;
+  const tied=sorted.filter(s=>(s.votes||0)===mx);
+  if(tied.length===1){
+    await saveWeek({winner:tied[0],phase:'done'});
+  }else{
+    const tiedData=tied.map(s=>({...s,tie_votes:0,tie_voters:[]}));
+    await saveWeek({tied_songs:tiedData,phase:'tie',tie_vote_open:false});
+  }
+  renderO();renderP();
+}
+
+function renderTied(){
+  const tied=wk.tied_songs||[];
+  document.getElementById('o-tied').innerHTML=`<p style="font-size:13px;color:var(--amber-text);margin-bottom:10px">Temas empatados con ${tied[0]?.votes||0} votos:</p>`+
+    tied.map((s,i)=>`<div class="result-item">
+      <div style="display:flex;align-items:center;gap:8px"><span class="vote-num">${i+1}</span><span style="font-size:14px;font-weight:600">${s.title}</span></div>
+      <div style="font-size:12px;color:var(--text2);margin-left:32px">${s.participant} · ${s.tie_votes||0} votos de desempate</div>
+    </div>`).join('');
+}
+
+async function openTieVote(){
+  const newTied=(wk.tied_songs||[]).map(s=>({...s,tie_votes:0,tie_voters:[]}));
+  await saveWeek({tie_vote_open:true,tied_songs:newTied});
+  renderO();renderP();
+}
+
+async function resolveTie(){
+  const tied=[...(wk.tied_songs||[])].sort((a,b)=>(b.tie_votes||0)-(a.tie_votes||0));
+  const winner=tied[0];
+  const songRow=songs.find(s=>s.id===winner.id)||winner;
+  await saveWeek({winner:{...winner,...songRow},phase:'done'});
+  renderO();renderP();
+}
+
+async function announceWinner(){
+  await saveWeek({phase:'archived'});
+  wk=null;songs=[];
+  await loadWeek();
+}
+
+async function cancelWeek(){
+  if(!confirm('¿Cancelar la semana actual?'))return;
+  await saveWeek({phase:'archived'});
+  wk=null;songs=[];await loadWeek();
+}
+
+// ── CREATE WEEK ───────────────────────────────────────────
+async function createWeek(){
+  const t=document.getElementById('w-title').value.trim();
+  const p=document.getElementById('w-prize').value.trim();
+  const s=document.getElementById('w-start').value;
+  const dv=parseInt(document.getElementById('dur-val').value)||7;
+  const du=document.getElementById('dur-unit').value;
+  const msg=document.getElementById('w-msg');
+  if(!t||!p||!s){msg.innerHTML='<div class="alert error">Completá título, premio y fecha.</div>';return;}
+  const era=eraRand?ERAS[Math.floor(Math.random()*ERAS.length)]:(selEras.length?selEras.join(' / '):'Libre');
+  const style=styleRand?STYLES[Math.floor(Math.random()*STYLES.length)]:(selStyles.length?selStyles.join(' / '):'Libre');
+  const lang=document.getElementById('w-lang').value||'Libre';
+  msg.innerHTML='<div class="alert info"><span class="spinner"></span> Creando semana...</div>';
+  const row=await createWeekDB({title:t,prize:p,start_date:s,end_ts:Date.now()+durMs(dv,du),phase:'collect',era,style,lang,dur_val:dv,dur_unit:du,winner:null,tied_songs:null,tie_vote_open:false});
+  if(row){wk=row;songs=[];renderO();renderP();}
+  else{msg.innerHTML='<div class="alert error">Error al crear. Revisá la consola.</div>';}
+}
+
+// ── HISTORY ───────────────────────────────────────────────
+async function loadHistory(){
+  const wrap=document.getElementById('o-history-wrap');
+  const list=document.getElementById('o-hist-list');
+  const{data}=await sb.from('weeks').select('*').eq('phase','archived').order('id',{ascending:false}).limit(10);
+  if(!data||!data.length){wrap.style.display='none';return;}
+  wrap.style.display='';
+  list.innerHTML=data.map(w=>`<div class="hist-item">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font-size:14px;font-weight:600">${w.title}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">${w.era||''} · ${w.style||''}</div>
+        ${w.winner?`<div style="font-size:13px;color:var(--purple-deep);margin-top:4px">🏆 ${w.winner.title} — ${w.winner.participant}</div>`:''}
+      </div>
+      <span class="badge pill">${w.winner?'Completado':'Cancelado'}</span>
+    </div>
+  </div>`).join('');
+}
+
+// ── CHIPS & CONFIG ────────────────────────────────────────
+function renderChips(){
+  const ec=document.getElementById('era-chips');
+  const sc=document.getElementById('style-chips');
+  if(!ec||!sc)return;
+  ec.innerHTML=ERAS.map(e=>`<div class="chip${selEras.includes(e)?' on':''}" onclick="toggleEra('${e}')">${e}</div>`).join('');
+  sc.innerHTML=STYLES.map(s=>`<div class="chip${selStyles.includes(s)?' on':''}" onclick="toggleStyle('${s}')">${s}</div>`).join('');
+  updatePreview();
+}
+function toggleEra(e){eraRand=false;document.getElementById('era-rand').style.display='none';const i=selEras.indexOf(e);if(i>=0)selEras.splice(i,1);else selEras.push(e);renderChips();}
+function toggleStyle(s){styleRand=false;document.getElementById('style-rand').style.display='none';const i=selStyles.indexOf(s);if(i>=0)selStyles.splice(i,1);else selStyles.push(s);renderChips();}
+function randEra(){eraRand=true;selEras=[];document.getElementById('era-rand').style.display='';renderChips();}
+function randStyle(){styleRand=true;selStyles=[];document.getElementById('style-rand').style.display='';renderChips();}
+function randDuration(){
+  const opts=[{v:30,u:'min'},{v:1,u:'hrs'},{v:3,u:'hrs'},{v:12,u:'hrs'},{v:1,u:'days'},{v:3,u:'days'},{v:7,u:'days'}];
+  const pick=opts[Math.floor(Math.random()*opts.length)];
+  document.getElementById('dur-val').value=pick.v;
+  document.getElementById('dur-unit').value=pick.u;
+  updatePreview();
+}
+function updatePreview(){
+  const el=document.getElementById('w-preview');const txt=document.getElementById('w-preview-txt');if(!el||!txt)return;
+  const dv=document.getElementById('dur-val')?.value||7;
+  const du=document.getElementById('dur-unit')?.value||'days';
+  const era=eraRand?'🎲 al azar':(selEras.length?selEras.join(', '):'Libre');
+  const style=styleRand?'🎲 al azar':(selStyles.length?selStyles.join(', '):'Libre');
+  txt.textContent=`${dv} ${du} · Época: ${era} · Estilo: ${style}`;
+  el.style.display='';
+}
+</script>
+</body>
+</html>
