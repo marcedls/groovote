@@ -527,14 +527,14 @@ window.addEventListener('DOMContentLoaded',async()=>{
 // ── SUPABASE ──────────────────────────────────────────────
 async function loadWeek(){
   try{
-    const{data,error}=await sb.from('weeks').select('*').neq('phase','archived').order('id',{ascending:false}).limit(1).single();
-    if(error&&error.code==='PGRST116'){wk=null;songs=[];}
-    else if(error)throw error;
-    else{
+    const{data,error}=await sb.from('weeks').select('*').neq('phase','archived').order('id',{ascending:false}).limit(1).maybeSingle();
+    if(!data){wk=null;songs=[];}
+
+    if(data){
       wk=data;
       await loadSongs();
     }
-  }catch(e){console.error('loadWeek',e);}
+  }catch(e){console.error('loadWeek',e);wk=null;songs=[];}
   document.getElementById('p-loading').style.display='none';
   renderP();
   if(authed)renderO();
