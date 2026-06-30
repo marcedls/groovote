@@ -516,12 +516,24 @@ let selEras=[],selStyles=[],eraRand=false,styleRand=false;
 let timerInt=null,realtimeCh=null;
 
 window.addEventListener('DOMContentLoaded',async()=>{
-  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  document.getElementById('w-start').valueAsDate=new Date();
-  renderChips();
-  await loadWeek();
-  setupRealtime();
-  showView('participant');
+  showView('participant'); // mostrar UI inmediatamente, sin esperar a Supabase
+  try{
+    if(typeof supabase==='undefined'){
+      console.error('Supabase SDK no cargó. Revisá el CDN o el bloqueador de scripts.');
+      document.getElementById('p-loading').innerHTML='<div class="alert error">No se pudo cargar la conexión con la base de datos. Recargá la página o probá en otro navegador.</div>';
+      return;
+    }
+    sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const wsEl=document.getElementById('w-start');
+    if(wsEl)wsEl.valueAsDate=new Date();
+    renderChips();
+    await loadWeek();
+    setupRealtime();
+  }catch(e){
+    console.error('Error de inicialización:',e);
+    const pl=document.getElementById('p-loading');
+    if(pl)pl.innerHTML='<div class="alert error">Ocurrió un error al iniciar. Revisá la consola (F12) para más detalles.</div>';
+  }
 });
 
 // ── SUPABASE ──────────────────────────────────────────────
